@@ -1,0 +1,35 @@
+﻿> ruff check .
+All checks passed!
+> mypy --strict src
+Success: no issues found in 4 source files
+> pytest
+============================= test session starts =============================
+platform win32 -- Python 3.12.2, pytest-9.2.0, pluggy-1.7.0 -- D:\tournament-oop\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\tournament-oop
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0
+collecting ... collected 19 items
+
+tests/test_core.py::test_player_and_coach_serialization_roundtrip PASSED [  5%]
+tests/test_core.py::test_team_duplicate_member_and_remove_missing PASSED [ 10%]
+tests/test_core.py::test_invalid_inputs_raise_error PASSED               [ 15%]
+tests/test_core.py::test_scoring_rules[rule0-2-1-expected0] PASSED       [ 21%]
+tests/test_core.py::test_scoring_rules[rule1-0-3-expected1] PASSED       [ 26%]
+tests/test_core.py::test_scoring_rules[rule2-1-1-expected2] PASSED       [ 31%]
+tests/test_core.py::test_scoring_rules[rule3-1-0-expected3] PASSED       [ 36%]
+tests/test_core.py::test_scoring_rules[rule4-0-1-expected4] PASSED       [ 42%]
+tests/test_core.py::test_scoring_rules[rule5-0-0-expected5] PASSED       [ 47%]
+tests/test_core.py::test_scoring_rules[rule6-2-0-expected6] PASSED       [ 52%]
+tests/test_core.py::test_scoring_rules[rule7-2-1-expected7] PASSED       [ 57%]
+tests/test_core.py::test_scoring_rules[rule8-1-2-expected8] PASSED       [ 63%]
+tests/test_core.py::test_scoring_rules[rule9-0-2-expected9] PASSED       [ 68%]
+tests/test_core.py::test_match_record_result_validation PASSED           [ 73%]
+tests/test_core.py::test_regular_match_accepts_draw_without_winner_id PASSED [ 78%]
+tests/test_core.py::test_round_robin_scheduler_odd_teams PASSED          [ 84%]
+tests/test_core.py::test_homegrown_policy PASSED                         [ 89%]
+tests/test_core.py::test_match_invalid_round_and_duplicate_teams PASSED  [ 94%]
+tests/test_core.py::test_round_robin_all_pairs_once_and_balanced_home PASSED [100%]
+
+============================= 19 passed in 0.03s ==============================

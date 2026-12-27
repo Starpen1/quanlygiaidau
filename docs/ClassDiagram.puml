@@ -1,0 +1,278 @@
+@startuml
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 100
+skinparam ranksep 120
+
+
+package "Core Entities" {
+  class JsonMixin {
+    + to_dict(): dict[str, Any]
+  }
+
+  abstract class Person <<ABC>> {
+    # _person_id: str
+    # _name: str
+    + nationality: str
+    + {abstract} get_role(): str
+    + __str__(): str
+  }
+
+  class Member {
+    # _salary: float
+    + years_in_league: int
+    + member_type: str <<property>>
+    + salary: float <<property>>
+    + get_role(): str
+    + {static} from_dict(data: dict[str, Any]): Member
+  }
+
+  class Player {
+    + position: str
+    + jersey_number: int
+    + get_role(): str
+  }
+
+  class Coach {
+    + license_level: str
+    + get_role(): str
+  }
+
+  class Team {
+    - _team_id: str
+    - _name: str
+    - _elo_rating: float
+    - _members: list[Member]
+    + members: list[Member] <<property, copy>>
+    + total_salary: float <<property>>
+    + add_member(member: Member): None
+    + remove_member(person_id: str): Member
+    + update_elo(delta: float): None
+    + {static} from_dict(data: dict[str, Any]): Team
+    + __eq__(other: object): bool
+    + __hash__(): int
+  }
+}
+
+package "Rules & Calculations (Strategy)" {
+  abstract class ScoringRule <<ABC>> {
+    + {abstract} calculate_points(result: MatchResult): tuple[float, float]
+  }
+
+  class FootballScoring {
+    + calculate_points(result: MatchResult): tuple[float, float]
+  }
+
+  class ChessScoring {
+    + calculate_points(result: MatchResult): tuple[float, float]
+  }
+
+  class EsportsScoring {
+    + calculate_points(result: MatchResult): tuple[float, float]
+  }
+
+  abstract class SalaryCapRule <<ABC>> {
+    + limit: float
+    + {abstract} calculate_penalty(total_salary: float): float
+  }
+
+  class LinearPenaltyRule {
+    + penalty_rate: float
+    + calculate_penalty(total_salary: float): float
+  }
+
+  class TieredPenaltyRule {
+    + tiers: list[tuple[float, float]]
+    + calculate_penalty(total_salary: float): float
+  }
+
+  interface HomegrownPolicy <<Protocol>> {
+    + is_homegrown(player: Player): bool
+    + validate_roster(team: Team): bool
+  }
+
+  class StandardHomegrownRule {
+    + host_country: str
+    + min_years_required: int
+    + min_homegrown_count: int
+    + is_homegrown(player: Player): bool
+    + validate_roster(team: Team): bool
+  }
+
+  class EloCalculator {
+    + k_factor: float
+    + calculate_delta(rating_a: float, rating_b: float, score_a: float): tuple[float, float]
+  }
+
+  class StandingEntry <<dataclass>> {
+    + team: Team
+    + played: int
+    + points: float
+    + goal_diff: int
+    + wins: int
+    + draws: int
+    + losses: int
+    + __lt__(other: StandingEntry): bool
+    + __add__(other: StandingEntry): StandingEntry
+  }
+
+  class StandingsCalculator {
+    + scoring_rule: ScoringRule
+    + compute(teams: list[Team], matches: list[Match]): list[StandingEntry]
+    - _break_ties(tied_teams: list[Team], matches: list[Match]): list[Team]
+  }
+}
+
+package "Scheduling, Stages & Tournament" {
+  interface MatchScheduler <<Protocol>> {
+    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+  }
+
+  class RoundRobinScheduler {
+    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+  }
+
+  class KnockoutScheduler {
+    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+  }
+
+  class SwissScheduler {
+    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+  }
+
+  class MatchResult <<dataclass, frozen>> {
+    + home_score: int
+    + away_score: int
+    + winner_id: str | None
+    + __post_init__(): None
+  }
+
+  class Match {
+    + match_id: str
+    + round_number: int
+    + home_team: Team
+    + away_team: Team | None
+    + result: MatchResult | None
+    + scheduled_at: datetime
+    + is_bye: bool <<property>>
+    + record_result(result: MatchResult): None
+  }
+
+  class Stage {
+    + name: str
+    + scheduler: MatchScheduler
+    + advance_count: int | None
+    - _teams: list[Team]
+    - _matches: list[Match]
+    + teams: list[Team] <<property, copy>>
+    + matches: list[Match] <<property, copy>>
+    + add_team(team: Team): None
+    + generate_next_round(round_number: int, standings: list[StandingEntry]): list[Match]
+    + validate_schedule(matches: list[Match]): bool
+  }
+
+  class Tournament {
+    + name: str
+    + salary_cap_rule: SalaryCapRule | None
+    + homegrown_policy: HomegrownPolicy | None
+    + standings_calculator: StandingsCalculator
+    + elo_calculator: EloCalculator
+    - _teams: list[Team]
+    - _stages: list[Stage]
+    + teams: list[Team] <<property, copy>>
+    + stages: list[Stage] <<property, copy>>
+    + register_team(team: Team): None
+    + add_stage(stage: Stage): None
+    + record_match_result(match: Match, result: MatchResult): list[StandingEntry]
+    + advance_to_next_stage(from_stage: Stage, to_stage: Stage): None
+    + __len__(): int
+    + __iter__(): Iterator[Team]
+    + __contains__(team: object): bool
+  }
+}
+
+package "Transfer Market & I/O" {
+  class TransferWindow <<dataclass, frozen>> {
+    + name: str
+    + start_date: date
+    + end_date: date
+    + is_open(current_date: date): bool
+  }
+
+  class TransferRecord <<dataclass, frozen>> {
+    + player_id: str
+    + from_team_id: str
+    + to_team_id: str
+    + transfer_fee: float
+    + transfer_date: date
+  }
+
+  class TransferMarket {
+    - _windows: list[TransferWindow]
+    - _history: list[TransferRecord]
+    + windows: list[TransferWindow] <<property, copy>>
+    + history: list[TransferRecord] <<property, copy>>
+    + is_window_open(current_date: date): bool
+    + execute_transfer(player: Player, from_team: Team, to_team: Team, fee: float, date: date): TransferRecord
+  }
+
+  class TournamentIO {
+    + load_teams_csv(path: str): list[Team]
+    + export_standings_csv(standings: list[StandingEntry], path: str): None
+    + export_history_json(matches: list[Match], path: str): None
+  }
+}
+
+' 1. Generalization (Kế thừa)
+Person <|-- Member
+Member <|-- Player
+Member <|-- Coach
+JsonMixin <|-- Member
+JsonMixin <|-- Team
+ScoringRule <|-- FootballScoring
+ScoringRule <|-- ChessScoring
+ScoringRule <|-- EsportsScoring
+SalaryCapRule <|-- LinearPenaltyRule
+SalaryCapRule <|-- TieredPenaltyRule
+
+' 2. Realization (Thực thi Protocol)
+MatchScheduler <|.. RoundRobinScheduler
+MatchScheduler <|.. KnockoutScheduler
+MatchScheduler <|.. SwissScheduler
+HomegrownPolicy <|.. StandardHomegrownRule
+
+' 3. Composition (Sở hữu trọn đời)
+Tournament "1" *-- "1..*" Stage : gồm các giai đoạn
+Stage "1" *-- "0..*" Match : chứa
+Match "1" *-- "0..1" MatchResult : ghi nhận
+TransferMarket "1" *-- "1..*" TransferWindow : quản lý
+TransferMarket "1" *-- "0..*" TransferRecord : lưu lịch sử
+
+' 4. Aggregation (Tập hợp)
+Tournament "1" o-- "2..*" Team : đăng ký
+Stage "1" o-- "0..*" Team : tham gia
+Team "1" o-- "0..*" Member : có
+
+' 5. Association (Liên kết)
+Tournament "1" --> "0..1" SalaryCapRule : áp dụng
+Tournament "1" --> "0..1" HomegrownPolicy : kiểm tra
+Tournament "1" --> "1" StandingsCalculator : tính bảng
+Tournament "1" --> "1" EloCalculator : tính Elo
+Stage "1" --> "1" MatchScheduler : sử dụng
+StandingsCalculator "1" --> "1" ScoringRule : tính điểm
+Match "0..*" --> "1..2" Team : giữa
+
+' 6. Dependency (Phụ thuộc)
+StandingsCalculator ..> StandingEntry : tạo
+StandingsCalculator ..> Match : phân tích
+EloCalculator ..> Team : tính delta cho
+TransferMarket ..> Team : cập nhật
+TransferMarket ..> Player : chuyển nhượng
+TransferMarket ..> SalaryCapRule : kiểm tra vượt trần
+TransferMarket ..> HomegrownPolicy : kiểm tra đội hình
+TournamentIO ..> Team : đọc/ghi
+TournamentIO ..> StandingEntry : xuất file
+TournamentIO ..> Match : xuất lịch sử
+
+@enduml
