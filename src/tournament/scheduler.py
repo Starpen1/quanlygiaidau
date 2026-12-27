@@ -87,8 +87,8 @@ class MatchScheduler(Protocol):
 class RoundRobinScheduler:
     """Xếp lịch vòng tròn theo thuật toán Circle Method (Round-robin tournament).
 
-    Tham khảo: Wikipedia - Round-robin tournament (Circle method)
-    https://en.wikipedia.org/wiki/Round-robin_tournament#Circle_method
+    Tham khảo: Arunachalam Y, "Tournament Scheduling", NRICH (University of Cambridge)
+    https://nrich.maths.org/articles/tournament-scheduling
     """
 
     def generate_round(

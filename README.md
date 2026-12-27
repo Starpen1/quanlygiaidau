@@ -37,3 +37,7 @@ pytest
 - Swiss, knockout, nhiều giai đoạn
 - Bảng xếp hạng, Elo, đọc CSV và xuất file
 - (Tùy chọn) phạt lũy tiến, chuyển nhượng
+
+## Nguồn tham khảo thuật toán
+- Thuật toán xếp lịch vòng tròn sử dụng **Circle Method** (Round-robin tournament):  
+  Arunachalam Y, *Tournament Scheduling*, NRICH (University of Cambridge): https://nrich.maths.org/articles/tournament-scheduling
