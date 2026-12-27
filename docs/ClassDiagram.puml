@@ -19,12 +19,12 @@ package "Core Entities" {
     + __str__(): str
   }
 
-  class Member {
+  abstract class Member <<ABC>> {
     # _salary: float
     + years_in_league: int
     + member_type: str <<property>>
     + salary: float <<property>>
-    + get_role(): str
+    + to_dict(): dict[str, Any]
     + {static} from_dict(data: dict[str, Any]): Member
   }
 
@@ -126,19 +126,19 @@ package "Rules & Calculations (Strategy)" {
 
 package "Scheduling, Stages & Tournament" {
   interface MatchScheduler <<Protocol>> {
-    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+    + generate_round(teams: list[Team], round_number: int, past_matches: list[Match] | None = None): list[Match]
   }
 
   class RoundRobinScheduler {
-    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+    + generate_round(teams: list[Team], round_number: int, past_matches: list[Match] | None = None): list[Match]
   }
 
   class KnockoutScheduler {
-    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+    + generate_round(teams: list[Team], round_number: int, past_matches: list[Match] | None = None): list[Match]
   }
 
   class SwissScheduler {
-    + generate_round(teams: list[Team], round_number: int, standings: list[StandingEntry], past_matches: list[Match]): list[Match]
+    + generate_round(teams: list[Team], round_number: int, past_matches: list[Match] | None = None): list[Match]
   }
 
   class MatchResult <<dataclass, frozen>> {
@@ -153,9 +153,11 @@ package "Scheduling, Stages & Tournament" {
     + round_number: int
     + home_team: Team
     + away_team: Team | None
-    + result: MatchResult | None
-    + scheduled_at: datetime
+    + scheduled_at: datetime | None
+    + require_winner: bool
+    - _result: MatchResult | None
     + is_bye: bool <<property>>
+    + result: MatchResult | None <<property>>
     + record_result(result: MatchResult): None
   }
 
@@ -168,7 +170,7 @@ package "Scheduling, Stages & Tournament" {
     + teams: list[Team] <<property, copy>>
     + matches: list[Match] <<property, copy>>
     + add_team(team: Team): None
-    + generate_next_round(round_number: int, standings: list[StandingEntry]): list[Match]
+    + generate_next_round(round_number: int): list[Match]
     + validate_schedule(matches: list[Match]): bool
   }
 
